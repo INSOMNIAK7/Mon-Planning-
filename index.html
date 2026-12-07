@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Mon planning</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed@5/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed@5/700.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/400.css">
@@ -35,12 +35,13 @@
   --tab:rgba(22,23,26,.86); --t-rest:#6E747D; --t-ferie:#8A909A;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
-html,body{height:100%;background:#0b0b0c}
+html,body{height:100%;background:#0b0b0c;overscroll-behavior:none}
 body{font-family:var(--f-body);color:var(--txt);-webkit-font-smoothing:antialiased;overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* Cadre téléphone sur grand écran */
-#stage{height:100%;display:flex;align-items:center;justify-content:center;background:radial-gradient(1200px 600px at 50% -10%,#2a0a0e,#0b0b0c 60%)}
+#stage{position:fixed;inset:0;height:100%;height:100dvh;display:flex;align-items:center;justify-content:center;background:radial-gradient(1200px 600px at 50% -10%,#2a0a0e,#0b0b0c 60%)}
 #phone{position:relative;width:100%;height:100%;background:var(--bg);color:var(--txt);overflow:hidden;transition:background .3s}
+@media (max-width:599px){#stage{background:none}#phone{position:absolute;inset:0;height:auto}}
 @media (min-width:600px){
   #phone{width:390px;height:844px;border-radius:52px;box-shadow:0 0 0 11px #1b1c1f,0 0 0 13px #34363b,0 40px 120px rgba(0,0,0,.6)}
   #phone::before{content:"";position:absolute;top:11px;left:50%;transform:translateX(-50%);width:120px;height:34px;border-radius:20px;background:#000;z-index:200}
@@ -238,7 +239,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .person.sel{background:var(--red-soft)}
 .person .avatar{background:var(--card2);color:var(--txt);box-shadow:inset 0 0 0 1px var(--line)}
 .person.sel .avatar{background:var(--red);color:#fff}
-.person .tx{flex:1} .person b{display:block} .person span{font-size:12.5px;color:var(--txt2)}
+.person .tx{flex:1} .person b{display:block;color:var(--txt);font-weight:600} .person span{font-size:12.5px;color:var(--txt2)}
 .search{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;background:var(--bg2);margin-bottom:8px}
 .search input{border:0;background:none;outline:none;font:inherit;color:var(--txt);flex:1}
 .warn{display:flex;gap:10px;padding:11px 14px;font-size:13px;line-height:1.35}
@@ -277,7 +278,7 @@ input[type=date]{font:inherit;color:var(--txt);background:var(--bg2);border:0;bo
       </button>
       <button class="btn btn-red" id="goBtn" disabled>Accéder à mon planning
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-      <div class="w-foot"><span class="chip"><span class="dot" style="background:#2DBE60"></span>Mode démonstration</span><span id="srcInfo"></span></div>
+      <div class="w-foot"><span id="srcInfo"></span></div>
     </div>
   </section>
 
@@ -326,7 +327,7 @@ const store = {
   set(k,v){try{localStorage.setItem('rtp.'+k,JSON.stringify(v))}catch(e){}}
 };
 const S = {pid:null, tab:'home', view:'week', cursor:null, calCursor:null, theme:store.get('theme','auto'),
-           sim:store.get('sim',null), notif:store.get('notif',false), notifDelay:store.get('notifDelay',30), pick:store.get('last',null)};
+           sim:null, notif:store.get('notif',false), notifDelay:store.get('notifDelay',30), pick:store.get('last',null)};
 
 /* ---------- dates ---------- */
 function parseISO(s){const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
@@ -387,7 +388,20 @@ function leaves(p,from){
 }
 function rangeAllOff(p,a,b){for(let d=addDays(a,1);d<b;d=addDays(d,1)){if(isWork(dayInfo(p,d)))return false}return true}
 function initials(p){return (p.first[0]+(p.last[0]||'')).toUpperCase()}
-function shortLbl(p){return p.short?'Fin à '+p.short[1]+' h le '+JOURS[p.short[0]].toLowerCase():''}
+function shortLbl(p){ // résumé tiré de la semaine type (onglet HEURE) et du planning
+  const parts=[], j=k=>JOURS[k].toLowerCase(), ends=[];
+  for(let k=0;k<5;k++){const b=p.week[k];if(Array.isArray(b)&&b.length)ends.push(b.at(-1)[1])}
+  const usual=Math.max(...ends);
+  for(let k=0;k<5;k++){const b=p.week[k];if(Array.isArray(b)&&b.length&&b.at(-1)[1]<usual)parts.push('Fin à '+b.at(-1)[1]+' h le '+j(k))}
+  for(let k=0;k<5;k++){if(p.week[k]==='RECUP')parts.push('Repos le '+j(k))}
+  // récupération ponctuelle relevée dans le planning (ex. 1 mercredi sur 2)
+  const cnt=[0,0,0,0,0,0,0],tot=[0,0,0,0,0,0,0];
+  for(let d=new Date(START),i=0;d<=END;d=addDays(d,1),i++){const c=DATA.codes[p.id].substr(i*2,2);tot[wd(d)]++;if(c.includes('R'))cnt[wd(d)]++}
+  for(let k=0;k<5;k++){if(p.week[k]!=='RECUP'&&cnt[k]/tot[k]>.35)parts.push('Repos 1 '+j(k)+' sur 2')}
+  const sa=p.week[5];
+  if(Array.isArray(sa)&&sa.length)parts.push(sa.length===1?'Samedi matin':'Samedi travaillé');
+  return parts.join(' · ');
+}
 
 /* ---------- icônes ---------- */
 const I = {
@@ -410,11 +424,11 @@ const ic=(n,s=20,w=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill
 
 /* ---------- thème ---------- */
 const mq=matchMedia('(prefers-color-scheme: dark)');
-function applyTheme(){phone.dataset.theme=S.theme==='auto'?(mq.matches?'dark':'light'):S.theme;document.querySelector('meta[name=theme-color]').content=phone.dataset.theme==='dark'?'#0C0D0F':'#E3001B'}
+function applyTheme(){phone.dataset.theme=S.theme==='auto'?(mq.matches?'dark':'light'):S.theme;if(innerWidth<600){const bg=getComputedStyle(phone).getPropertyValue('--bg');document.documentElement.style.background=bg;document.body.style.background=bg}document.querySelector('meta[name=theme-color]').content=phone.dataset.theme==='dark'?'#0C0D0F':'#E3001B'}
 mq.addEventListener?.('change',applyTheme); applyTheme();
 
 /* ---------- écran d'accueil ---------- */
-$('#srcInfo').textContent='Planning '+DATA.persons.length+' collaborateurs';
+$('#srcInfo').textContent='Planning '+START.getFullYear()+' · '+DATA.persons.length+' collaborateurs';
 function refreshPick(){
   const p=DATA.persons.find(x=>x.id===S.pick);
   $('#goBtn').disabled=!p;
@@ -625,12 +639,8 @@ function vProfile(p){
   <div class="card list" style="padding:0">
     ${row(phone.dataset.theme==='dark'?'moon':'sun','Apparence',{auto:'Automatique (système)',light:'Clair',dark:'Sombre'}[S.theme],'cycleTheme()','<span class="chip">Changer</span>')}
     ${row('swap','Changer de profil','Sélectionner un autre collaborateur','logout()')}
-    ${row('shield','Sécurité','Mode démonstration (sans mot de passe)','securityInfo()')}
     ${row('lock','Espace administrateur','Importer un nouveau planning Excel','adminLogin()')}
   </div>
-  <div class="sec"><h2>Prototype</h2></div>
-  <div class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><b style="font-weight:600">Simuler une date</b><div class="tiny">Pour tester l’affichage « Aujourd’hui »</div></div><input type="date" value="${S.sim||''}" min="${DATA.start}" max="${DATA.end}" onchange="setSim(this.value)"></div>
-  ${S.sim?`<button class="link" style="margin-top:10px" onclick="setSim('')">Revenir à la date réelle</button>`:''}</div>
   <div class="tiny" style="text-align:center;margin:22px 0 6px">Source : ${DATA.source} · ${fDM(START)} → ${fDM(END)}</div>`;
 }
 function avgWeek(p){ // moyenne des semaines « normales » (sans férié, congé, absence ni jour particulier)
@@ -653,7 +663,7 @@ function securityInfo(){openSheet('Sécurité',`<div class="card" style="padding
 /* ---------- ESPACE ADMINISTRATEUR (maquette) ---------- */
 function adminLogin(){
   openSheet('Administrateur',`<div class="card" style="text-align:center;padding:22px 16px"><div style="display:flex;justify-content:center;margin-bottom:10px;color:var(--red)">${ic('lock',34,1.8)}</div>
-  <b style="font-weight:600">Accès réservé</b><div class="tiny" style="margin:4px 0 14px">Code de démonstration : 1234</div>
+  <b style="font-weight:600">Accès réservé</b><div class="tiny" style="margin:4px 0 14px">Saisissez le code administrateur</div>
   <input id="pin" inputmode="numeric" maxlength="4" placeholder="••••" style="width:160px;text-align:center;font:700 26px var(--f-head);letter-spacing:12px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);color:var(--txt);outline:none">
   <button class="btn btn-red" style="margin-top:14px" onclick="if($('#pin').value==='1234')adminPanel();else toast('Code incorrect')">Déverrouiller</button></div>`);
   setTimeout(()=>$('#pin')?.focus(),400);
