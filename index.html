@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#E3001B">
+<meta name="theme-color" content="#F2F2F4">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Mon planning</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -47,7 +47,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   #phone::before{content:"";position:absolute;top:11px;left:50%;transform:translateX(-50%);width:120px;height:34px;border-radius:20px;background:#000;z-index:200}
   #phone{--sat:54px;--sab:28px}
 }
-#phone{--sat:max(env(safe-area-inset-top),20px);--sab:max(env(safe-area-inset-bottom),12px)}
+#phone{--sat:max(env(safe-area-inset-top),10px);--sab:max(env(safe-area-inset-bottom),12px)}
 @media (min-width:600px){#phone{--sat:54px;--sab:26px}}
 
 /* ---------- Écran d'accueil (connexion) ---------- */
@@ -424,7 +424,7 @@ const ic=(n,s=20,w=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill
 
 /* ---------- thème ---------- */
 const mq=matchMedia('(prefers-color-scheme: dark)');
-function applyTheme(){phone.dataset.theme=S.theme==='auto'?(mq.matches?'dark':'light'):S.theme;if(innerWidth<600){const bg=getComputedStyle(phone).getPropertyValue('--bg');document.documentElement.style.background=bg;document.body.style.background=bg}document.querySelector('meta[name=theme-color]').content=phone.dataset.theme==='dark'?'#0C0D0F':'#E3001B'}
+function applyTheme(){phone.dataset.theme=S.theme==='auto'?(mq.matches?'dark':'light'):S.theme;if(innerWidth<600){const bg=getComputedStyle(phone).getPropertyValue('--bg');document.documentElement.style.background=bg;document.body.style.background=bg}document.querySelector('meta[name=theme-color]').content=phone.dataset.theme==='dark'?'#0C0D0F':'#F2F2F4'}
 mq.addEventListener?.('change',applyTheme); applyTheme();
 
 /* ---------- écran d'accueil ---------- */
