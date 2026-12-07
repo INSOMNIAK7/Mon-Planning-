@@ -5,7 +5,7 @@ Application de consultation du planning de travail (planning 2027), installable 
 ## Mise en ligne sur GitHub Pages
 
 1. Créer un dépôt (par exemple `mon-planning`) sur le compte GitHub.
-2. Déposer à la racine du dépôt le contenu de ce dossier : `index.html`, `manifest.webmanifest`, `sw.js`, le dossier `icons/`.
+2. Déposer à la racine du dépôt le contenu de ce dossier : `index.html`, `manifest.webmanifest`, `sw.js`, les fichiers `icon-180.png`, `icon-192.png`, `icon-512.png`.
 3. Dans le dépôt : **Settings → Pages → Source : Deploy from a branch → main / (root)**.
 4. L'adresse apparaît après une minute : `https://<compte>.github.io/mon-planning/`.
 

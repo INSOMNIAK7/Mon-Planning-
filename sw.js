@@ -1,5 +1,5 @@
 // Consultation hors connexion : l'appli et le planning restent disponibles sans réseau.
-const CACHE = 'mon-planning-v5';
+const CACHE = 'mon-planning-v6';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
